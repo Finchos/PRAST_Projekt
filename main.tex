@@ -1,0 +1,213 @@
+\documentclass[a4paper, 11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[czech]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[section]{placeins}
+
+\title{Faktory ovlivňující studijní výsledky středoškoláků}
+\author{Šimon Kolařík}
+\date{Prosinec 2026}
+
+\begin{document}
+
+\maketitle
+
+
+
+
+\section{Úvod}
+
+Cílem této studie je analyzovat vybrané faktory, které ovlivňují studijní výsledky středoškolských studentů. Pozornost je zaměřena především na \textbf{vliv přístupu k internetu}, \textbf{doby týdenního studia} a \textbf{počtu absencí} na závěrečnou \textbf{známku} z matematiky.
+
+Použitá data jsou reálná a pocházejí ze známého datového souboru \textit{Student Performance} z databáze UCI Machine Learning Repository (konkrétně z jeho matematické části, dostupné rovněž na platformě Kaggle). Data byla původně zveřejněna v rámci studie z roku 2008 a pocházejí ze dvou portugalských středních škol. V portugalském vzdělávacím systému se používá dvacetistupňová škála hodnocení ($0$ až $20$ bodů), což umožňuje detailnější zachycení rozdílů v prospěchu než běžné pětistupňové známkování.
+
+Z pohledu dnešní doby je zajímavé také to, že v roce 2008 nebyl domácí přístup k internetu zdaleka samozřejmostí. Studie tak nejen nabízí podrobný pohled na faktory ovlivňující prospěch na jemné hodnoticí škále, ale zároveň umožňuje zachytit vliv dostupnosti internetu v době jeho rozšiřování. Veškeré statistické výpočty a grafické výstupy byly zpracovány v softwaru R.
+
+
+
+
+
+\section{Popis dat a proměnných}
+
+Analyzovaný datový soubor pochází z veřejné databáze Kaggle (\textit{Student Performance Data}) a obsahuje záznamy o $395$ středoškolských studentech z předmětu matematika. Datová sada neobsahuje žádné chybějící hodnoty. Pro účely této studie byly vybrány následující čtyři proměnné:
+
+\begin{itemize}
+    \item \texttt{G3} -- závěrečná známka z matematiky ($0$ až $20$, kde vyšší hodnota -> lepší prospěch),
+    \item \texttt{internet} -- přístup k internetu v domácnosti ( \textit{ano} a \textit{ne}; v souboru má přístup k internetu $329$ studentů a $66$ nikoliv),
+    \item \texttt{studytime} -- týdenní doba domácí přípravy na studium (4 kategorie: $1 = \text{méně než } 2\text{ hodiny}$, $2 = 2\text{ až } 5\text{ hodin}$, $3 = 5\text{ až } 10\text{ hodin}$, $4 = \text{více než } 10\text{ hodin}$),
+    \item \texttt{absences} -- celkový počet školních absencí během sledovaného období (intervalu $0$ až $75$).
+\end{itemize}
+
+Při prvotní kontrole dat bylo zjištěno, že přesně $38$ studentů ($9{,}6\,\%$ souboru) získalo závěrečnou známku $\texttt{G3} = 0$, přičemž všichni tito studenti mají v datech evidováno současně $0$ absencí (ačkoliv v prvním pololetí měli nenulové hodnocení). Pravděpodobně jde o studenty, kteří kurz nedokončili nebo se nedostavili k závěrečné zkoušce. V základní deskriptivní analýze a při porovnání skupin jsou ponecháni všichni respondenti, zatímco pro regresní analýzu vlivu absencí bude využit očištěný soubor aktivních studentů ($\texttt{G3} > 0$, $n = 357$).
+
+
+
+
+
+
+
+\section{Deskriptivní analýza}
+
+Základní číselné charakteristiky vybraných proměnných pro celý soubor i pro závěrečnou známku \texttt{G3} rozdělenou podle přístupu k internetu shrnuje Tabulka~\ref{tab:deskriptivni}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Deskriptivní statistiky vybraných proměnných}
+    \label{tab:deskriptivni}
+    \begin{tabular}{lrrrrrrrr}
+        \toprule
+        \textbf{Proměnná / Skupina} & \textbf{$n$} & \textbf{Průměr} & \textbf{Medián} & \textbf{SD} & \textbf{Min} & \textbf{$Q_1$} & \textbf{$Q_3$} & \textbf{Max} \\
+        \midrule
+        Známka \texttt{G3} (všichni)      & 395 & 10,42 & 11,00 & 4,58 & 0 & 8,00 & 14,00 & 20 \\
+        Známka \texttt{G3} -- internet: ano & 329 & 10,62 & 11,00 & 4,58 & 0 & 9,00 & 14,00 & 20 \\
+        Známka \texttt{G3} -- internet: ne  &  66 &  9,41 & 10,00 & 4,49 & 0 & 7,25 & 12,00 & 18 \\
+        Absence (\texttt{absences})       & 395 &  5,71 &  4,00 & 8,00 & 0 & 0,00 &  8,00 & 75 \\
+        Doba studia (\texttt{studytime})  & 395 &  2,04 &  2,00 & 0,84 & 1 & 1,00 &  2,00 &  4 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Závěrečná známka \texttt{G3} dosahuje napříč všemi studenty průměru $10{,}42$ bodu (medián $11{,}00$, směrodatná odchylka $4{,}58$). Rozdělení známek podle přístupu k internetu zachycují histogramy na Obrázku~\ref{fig:hist_internet} a krabicový graf na Obrázku~\ref{fig:box_internet}. U obou skupin je patrný oddělený sloupec u hodnoty $0$, který odpovídá studentům s nulovou závěrečnou známkou a způsobuje levostrannou šikmost rozdělení. Studenti s přístupem k internetu dosahují v průměru o $1{,}21$ bodu lepšího výsledku ($10{,}62$ oproti $9{,}41$) a mají vyšší medián ($11$ oproti $10$) i horní kvartil ($14$ oproti $12$), přičemž variabilita obou skupin je téměř shodná.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{histogramy_internet.pdf}
+    \caption{Histogramy relativních četností závěrečné známky \texttt{G3} podle přístupu k internetu}
+    \label{fig:hist_internet}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.7\textwidth]{boxplot_internet.pdf}
+    \caption{Krabicový graf závěrečné známky \texttt{G3} podle přístupu k internetu}
+    \label{fig:box_internet}
+\end{figure}
+
+Proměnná \texttt{absences} vykazuje výraznou pravostrannou šikmost -- polovina studentů má nejvýše $4$ absence (medián), zatímco průměr je tažen nahoru na $5{,}71$ několika odlehlými hodnotami s maximem $75$ absencí. V případě týdenní doby studia (\texttt{studytime}) spadá většina studentů do prvních dvou kategorií ($Q_3 = 2$). Krabicový graf na Obrázku~\ref{fig:box_studytime} naznačuje mírný nárůst mediánu závěrečné známky s rostoucí dobou přípravy (z $10$ bodů u kategorie $1$ na $12$ bodů u kategorií $3$ a $4$), avšak rozptyl známek v jednotlivých skupinách zůstává poměrně velký.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.7\textwidth]{boxplot_studytime.pdf}
+    \caption{Krabicový graf závěrečné známky \texttt{G3} podle týdenní doby studia}
+    \label{fig:box_studytime}
+\end{figure}
+
+
+
+
+
+
+
+
+
+
+
+\section{Analýza vztahů a testování hypotéz}
+
+Veškeré statistické testy v této části jsou vyhodnocovány na standardní hladině významnosti $\alpha = 0{,}05$.
+
+\subsection{Rozdíl v prospěchu podle přístupu k internetu}
+
+Ověřujeme, zda se závěrečná známka \texttt{G3} statisticky významně liší mezi studenty s přístupem k internetu doma a studenty bez něj. Testujeme hypotézy:
+\begin{align*}
+    H_0 &: \text{rozdělení závěrečných známek se u obou skupin neliší,} \\
+    H_A&: \text{rozdělení závěrečných známek se u obou skupin liší.}
+\end{align*}
+
+Nejprve byl pro obě skupiny ověřen předpoklad normality pomocí Shapiro-Wilkova testu. Jak pro studenty s internetem ($W = 0{,}929$, $p < 0{,}001$), tak pro studenty bez internetu ($W = 0{,}915$, $p = 0{,}0002$) byla hypotéza normality zamítnuta. Z tohoto důvodu nebyl použit dvouvýběrový t-test, ale neparametrický Kruskalův-Wallisův test.
+
+Výsledná hodnota testové statistiky činí $Q = 4{,}58$ s výslednou $p$-hodnotou $p = 0{,}0323$. Protože $p < 0{,}05$, zamítáme nulovou hypotézu $H_0$. Rozdíl mezi skupinami je statisticky významný -- studenti s domácím přístupem k internetu dosahují v průměru lepších závěrečných známek.
+
+\subsection{Vztah mezi dobou studia a závěrečnou známkou}
+
+Vzhledem k tomu, že proměnná \texttt{studytime} je ordinální (škála $1$ až $4$) a známky nesplňují předpoklad normality, byl k posouzení závislosti použit Spearmanův koeficient pořadové korelace.
+
+Výsledná hodnota činí $r_S = 0{,}105$ s $p$-hodnotou $p = 0{,}0367$. Na hladině významnosti $\alpha = 0{,}05$ je tato pozitivní korelace statisticky významná, avšak její síla je velmi slabá. Vyšší týdenní doba domácí přípravy má tedy tendenci mírně souviset s lepší závěrečnou známkou, ale sama o sobě vysvětluje jen malou část rozdílů mezi studenty.
+
+\subsection{Vliv absencí na známku a lineární regrese}
+
+Při výpočtu Spearmanovy korelace mezi počtem absencí a závěrečnou známkou na celém datovém souboru ($n = 395$) nebyl zjištěn žádný statisticky významný vztah ($r_S = 0{,}018$, $p = 0{,}7254$). Jak již bylo uvedeno v popisu dat, tento výsledek je zkreslen skupinou $38$ studentů s nulovou závěrečnou známkou ($\texttt{G3} = 0$), kteří mají současně vykázáno $0$ absencí.
+
+Po odfiltrování těchto záznamů na soubor aktivních studentů ($\texttt{G3} > 0$, $n = 357$) vychází statisticky vysoce významná negativní Spearmanova korelace ($r_S = -0{,}244$, $p < 0{,}001$). S rostoucím počtem absencí tedy závěrečná známka klesá.
+
+Pro přesnější kvantifikaci tohoto vztahu byl na očištěných datech ($n = 357$) sestrojen jednoduchý lineární regresní model ve tvaru:
+\[
+    \texttt{G3}_i = \beta_0 + \beta_1 \cdot \texttt{absences}_i + \varepsilon_i.
+\]
+Odhady regresních koeficientů uvádí Tabulka~\ref{tab:regrese} a grafické znázornění regresní přímky zachycuje Obrázek~\ref{fig:regrese_absence}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Odhady koeficientů lineárního regresního modelu pro očištěná data ($\texttt{G3} > 0$, $n = 357$)}
+    \label{tab:regrese}
+    \begin{tabular}{lrrrr}
+        \toprule
+        \textbf{Prediktor} & \textbf{Odhad koeficientu} & \textbf{SE} & \textbf{$t$-hodnota} & \textbf{$p$-hodnota} \\
+        \midrule
+        (Intercept) & 12,055 & 0,211 & 57,073 & $< 0{,}001$ \\
+        Absence (\texttt{absences}) & $-0{,}084$ & 0,020 & $-4{,}110$ & $< 0{,}001$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Odhadnutá rovnice regresní přímky má tvar $\widehat{\texttt{G3}} = 12{,}055 - 0{,}084 \cdot \texttt{absences}$. Regresní koeficient u proměnné \texttt{absences} je statisticky vysoce významný ($p < 0{,}001$) a lze jej interpretovat tak, že každá další absence snižuje očekávanou závěrečnou známku v průměru o $0{,}084$ bodu (tedy přibližně o $1$ bod na každých $12$ absencí). Hodnota koeficientu determinace je však nízká ($R^2 = 0{,}045$), což znamená, že samotný počet absencí vysvětluje pouze $4{,}5\,\%$ celkové variability známek a hlavní roli hrají další faktory (např. předchozí znalosti, motivace či rodinné zázemí).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.75\textwidth]{bodovy_graf_absence.pdf}
+    \caption{Vztah mezi počtem absencí a závěrečnou známkou \texttt{G3} pro aktivní studenty ($\texttt{G3} > 0$) včetně regresní přímky}
+    \label{fig:regrese_absence}
+\end{figure}
+
+
+
+
+
+
+
+
+\section{Závěr}
+
+Provedená statistická analýza datového souboru $395$ středoškolských studentů přinesla tři hlavní zjištění ohledně faktorů ovlivňujících závěrečnou známku z matematiky:
+
+\begin{enumerate}
+    \item \textbf{Přístup k internetu:} Mezi studenty s domácím přístupem k internetu a studenty bez něj existuje statisticky významný rozdíl v prospěchu. Studenti s internetem dosahují v průměru lepších závěrečných známek.
+    \item \textbf{Doba týdenního studia:} Mezi časem věnovaným domácí přípravě a závěrečnou známkou byl prokázán statisticky významný, avšak velmi slabý pozitivní vztah. Samotný počet hodin strávených učením tedy k dosažení výborného výsledku nestačí.
+    \item \textbf{Počet absencí:} U aktivních studentů (po vyloučení $38$ záznamů s nulovou závěrečnou známkou a nulovými absencemi) má vyšší počet absencí statisticky vysoce významný negativní dopad na výslednou známku. Podle regresního modelu snižuje každých zhruba $12$ absencí očekávanou známku přibližně o $1$ bod.
+\end{enumerate}
+
+Při interpretaci výsledků je nutné vzít v úvahu limity dat. Nízká hodnota koeficientu determinace u lineární regrese ($R^2 = 0{,}045$) ukazuje, že školní prospěch je silně ovlivněn řadou dalších faktorů, které nebyly předmětem této analýzy (např. předchozí znalosti, motivace či rodinné zázemí). Zároveň data pocházejí z roku 2008 pouze ze dvou portugalských škol, takže výsledky (zejména vliv dostupnosti internetu) nelze bez dalšího ověření zobecňovat na současnou populaci studentů.
+
+
+
+
+
+
+
+\section*{Reference}
+\begin{enumerate}
+    \item[\text{[1]}] Cortez, P., Silva, A. \textit{Student Performance Data Set}. UCI Machine Learning Repository / Kaggle, 2008. Dostupné z: \url{https://www.kaggle.com/datasets/devansodariya/student-performance-data}
+    \item[\text{[2]}] Studijní materiály KMA/PRAST, 2025/2026.
+    \item[\text{[3]}] Konzultace a podpora při analýze dat a tvorbě zprávy pomocí Gemini, Google, 2026.
+\end{enumerate}
+
+
+
+
+
+
+\section*{Přílohy}
+Kompletní zdrojový kód pro statistické výpočty a generování grafů v jazyce R (\texttt{main.R}) a použitý datový soubor (\texttt{student\_data.csv}) jsou odevzdány jako samostatné přílohy této zprávy a jsou rovněž veřejně dostupné na GitHubu: \url{https://github.com/tvoje-jmeno/nazev-repozitare}.
+
+
+
+
+
+
+
+\end{document}
