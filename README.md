@@ -10,7 +10,7 @@ Zápočtový mini-projekt do předmětu **KMA/PRAST (Pravděpodobnost a statisti
 ## Struktura repozitáře
 * `student_data.csv` – zdrojový datový soubor (395 studentů, 33 proměnných)
 * `main.R` – R skript obsahující deskriptivní statistiky, generování grafů a statistické testy
-* `*.pdf` – vygenerované grafy (histogramy, krabicové grafy, bodový graf s regresní přímkou) a výsledná závěrečná zpráva vysázená v LaTeXu
+* `*.tex` – vygenerované grafy (histogramy, krabicové grafy, bodový graf s regresní přímkou) a výsledná závěrečná zpráva vysázená v LaTeXu
 
 ## Použité metody a hlavní zjištění
 Veškeré testy byly vyhodnoceny na hladině významnosti $\alpha = 0{,}05$:
